@@ -18,6 +18,11 @@ Integrate Nevisa speech recognition, live streaming and fusion, speech synthesis
 ابتدا کلید API را در متغیر محیطی تنظیم کنید. دسترسی سرویس‌ها و مصرف اعتبار به تنظیمات سرور و حساب شما بستگی دارد.
 Set your API key in the environment first. Service availability and credit usage depend on your server and account.
 
+## افزونهٔ Word · Word add-in
+
+[راهنمای نصب و رفع اشکال افزونهٔ نویسا برای Word](docs/word-addin/README.md): نسخه‌های COM و Office، ورود، تایپ گفتاری آفلاین با اپ دسکتاپ، خطای «connected experiences» و میکروفون.
+Install and troubleshooting guide for the Nevisa Word add-in (in Persian).
+
 ## Examples
 
 [بررسی نمونه‌ها / Verification](docs/VALIDATION.md)
