@@ -48,7 +48,7 @@ The examples read environment variables directly; copying `.env.example` to `.en
 
 Use Nevisa File (`nevisa-file`), Nevisa Live (`nevisa-live`) or Nevisa Fusion (`nevisa-fusion`) for file ASR. Omit `live_model` to use the server's active live model. Do not pin a previous model version unless the installation requires it.
 
-Ariana Nava uses API id `pocket-nova`; Ariana Ava uses `ariana-ava`; Ariana Neda uses `ariana-neda`. These are stable API identifiers, not display names. Select an offered id from discovery. Label the returned preset voices **Speaker 1**, **Speaker 2**, etc., and send the corresponding voice id; do not display the raw voice id as the product label. The Python and JavaScript CLIs accept a 1-based speaker number and perform this mapping.
+Ariana Nava uses API id `pocket-nova`; Ariana Ava uses `ariana-ava`; Ariana Neda uses `ariana-neda`; Ariana Lite uses `ariana-lite`; Ariana Mini uses `ariana-mini`. These are stable API identifiers, not display names. Select an offered id from discovery. Label the returned preset voices **Speaker 1**, **Speaker 2**, etc., and send the corresponding voice id; do not display the raw voice id as the product label. The Python and JavaScript CLIs accept a 1-based speaker number and perform this mapping.
 
 ## 3. File transcription and fusion
 
@@ -133,10 +133,38 @@ All requests use the same account. ASR/live usage is based on audio duration and
 | 401 | Check or revoke/recreate the key |
 | 402 / `insufficient_credit`, 400 / `usage_exceeded` | Check balance and account eligibility |
 | 403 / `section_disabled` | Service disabled by the administrator |
-| 429 | Respect `Retry-After` when present; reduce concurrency |
+| 429 / `rate_limited` | Wait for `Retry-After`; see [Rate limits](#rate-limits) |
 | 503 / `maintenance`, `billing_unavailable` | Retry safe reads with backoff after availability returns |
 | WS `usage_exhausted` | Stop capture and check credit |
 | Job `failed`, `canceled` | Surface the error, retain job key for support |
+
+### Rate limits
+
+On the online platform, each API user has a number of requests per minute that depends on the account's package:
+
+| Package | Writes per minute (POST, DELETE, ...) | Reads per minute (GET) |
+|---|---:|---:|
+| No package, or trial (آزمایشی) | 20 | 200 |
+| Basic (پایه) | 40 | 400 |
+| Standard (استاندارد) | 60 | 600 |
+| Professional (حرفه‌ای) | 120 | 1200 |
+| Annual (سالانه) | 240 | 2400 |
+| Enterprise (ویژهٔ سازمانی) | 600 | 6000 |
+
+- Each service (ASR, TTS, OCR, LLM, ...) counts separately. All keys of one user share the limit.
+- If you also hold a reserved package, the higher limit applies. After a purchase, an API key gets its new limit in about half a minute.
+- These numbers can change. Read your current limit from `api_rate_limit` in `GET /api/billing/balance/`: `requests` for writes, `reads` for reads.
+- Limited responses carry `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds until the count restarts).
+
+A request over the limit is not processed. It is answered with HTTP 429 and a `Retry-After` header (seconds):
+
+```json
+{"code":"rate_limited","error":"Rate limit reached: ...","detail":"Rate limit reached: ..."}
+```
+
+Under `/api/llm/v1/`, `error` has the OpenAI shape and `error.code` is `rate_limit_exceeded`. On the WebSocket, an `error` event with code `rate_limited` arrives and the connection closes with code `4429`. Wait for `Retry-After`, then send the same request again; poll jobs every few seconds.
+
+### Retrying
 
 POST submissions are not documented as idempotent. Do not retry uploads or synthesis automatically after an ambiguous network timeout; check your job list first to avoid duplicate processing and charges. Poll with a deadline and backoff; do not hammer the queue. Never put API keys in public frontend bundles, URLs in logs, screenshots or issue reports.
 
