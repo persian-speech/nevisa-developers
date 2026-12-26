@@ -13,7 +13,7 @@ jobs:
       matrix:
         include:
           - python: '3.10'
-            packages: httpx==0.27.0 websockets==13.0
+            packages: httpx==0.27.0 websockets==14.2
           - python: '3.14'
             packages: ''
     defaults:
