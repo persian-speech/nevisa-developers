@@ -1,0 +1,53 @@
+{
+  "name": "nevisa",
+  "version": "0.1.0",
+  "description": "Persian speech to text, text to speech, OCR and translation with the Nevisa API",
+  "keywords": [
+    "persian",
+    "farsi",
+    "speech-to-text",
+    "speech-recognition",
+    "asr",
+    "stt",
+    "text-to-speech",
+    "tts",
+    "ocr",
+    "translation",
+    "transcription",
+    "nevisa"
+  ],
+  "homepage": "https://persianspeech.com/persian-speech-api",
+  "bugs": "https://github.com/persian-speech/nevisa-developers/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/persian-speech/nevisa-developers.git",
+    "directory": "packages/javascript"
+  },
+  "license": "MIT",
+  "author": "Asr Gooyesh Pardaz",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test \"test/*.test.mjs\"",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -119,7 +119,7 @@ class Examples(unittest.TestCase):
 
     def test_relative_document_links_resolve(self):
         import re
-        for path in ROOT.rglob("*.md"):
+        for path in (p for p in ROOT.rglob("*.md") if "node_modules" not in p.parts):
             for target in re.findall(r"\]\(([^)]+)\)", path.read_text("utf-8")):
                 if "://" not in target and not target.startswith("#"):
                     self.assertTrue((path.parent / target.split("#")[0]).exists(), (path, target))

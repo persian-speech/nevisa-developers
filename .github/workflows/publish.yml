@@ -1,0 +1,56 @@
+# Publishes a library when its tag is pushed: python-v0.1.0 or js-v0.1.0.
+# No tokens are kept here: PyPI and npm trust this workflow ("trusted publisher"),
+# and a person approves the run in the environments "pypi" and "npm".
+name: Publish
+on:
+  push:
+    tags: ['python-v*', 'js-v*']
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: ./.github/workflows/packages.yml
+  python:
+    needs: check
+    if: startsWith(github.ref_name, 'python-v')
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: The tag is the version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: grep -qxF "__version__ = \"${TAG#python-v}\"" packages/python/src/nevisa/_version.py
+      - run: python -m pip install build && python -m build packages/python
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/python/dist
+  javascript:
+    needs: check
+    if: startsWith(github.ref_name, 'js-v')
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/javascript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      - name: The tag is the version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: test "$(node -p "require('./package.json').version")" = "${TAG#js-v}"
+      - run: npm ci
+      - run: npm publish --access public
