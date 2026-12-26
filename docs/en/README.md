@@ -8,7 +8,7 @@ The easiest way is the official `nevisa` library for Python and Node.js. It send
 
 ```bash
 pip install nevisa
-npm install nevisa
+# Node.js: soon on npm
 ```
 
 ```python

@@ -8,7 +8,7 @@
 
 ```bash
 pip install nevisa
-npm install nevisa
+# Node.js: به‌زودی در npm
 ```
 
 ```python

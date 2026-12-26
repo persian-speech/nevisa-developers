@@ -10,7 +10,7 @@ Integrate Nevisa speech recognition, live streaming and fusion, speech synthesis
 
 ```bash
 pip install nevisa      # Python 3.10+
-npm install nevisa      # Node.js 22+
+# Node.js 22+: به‌زودی در npm · soon on npm
 ```
 
 ```python
