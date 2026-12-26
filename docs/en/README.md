@@ -2,6 +2,34 @@
 
 [فارسی](../fa/README.md) · [Home](../../README.md)
 
+## Libraries
+
+The easiest way is the official `nevisa` library for Python and Node.js. It sends the files, waits for the results, streams live sound, and handles rate limits and errors.
+
+```bash
+pip install nevisa
+# Node.js: soon on npm
+```
+
+```python
+from nevisa import Nevisa
+
+nv = Nevisa()  # reads NEVISA_API_KEY
+print(nv.transcribe("meeting.mp3").text)
+nv.speak("سلام، خوش آمدید.", voice=1).save("hello.mp3")
+```
+
+```js
+import { Nevisa } from 'nevisa';
+
+const nv = new Nevisa();
+console.log((await nv.transcribe('meeting.mp3')).text);
+```
+
+Guides: [Python](../../packages/python/README.md) · [JavaScript](../../packages/javascript/README.md)
+
+The rest of this guide is about the API itself, for other languages or your own requests.
+
 ## 1. Account, key and configuration
 
 Sign in at [persianspeech.com](https://persianspeech.com), open [API keys](https://persianspeech.com/dashboard/account/api-keys), create a personal key, and copy it when shown. Use [Developers](https://persianspeech.com/dashboard/developers) for interactive requests, service references and current rates.
@@ -62,6 +90,12 @@ bash examples/curl/asr.sh recording.mp3 nevisa-file
 
 POST multipart form data to `/api/jobs/upload/` with `audio`, `language=fa` and `engine`. Repeat the `audio` field for batch uploads. Optional fields include `word_timestamps=true`, `diarization=true` and `convert_numbers=true` where enabled. Language options depend on the selected engine; these examples use Persian.
 
+For names and terms that must always be written the same way, send `words` as a JSON string (200 at most):
+
+```json
+[{"heard": "گویش پردازش", "write": "گویش‌پرداز"}]
+```
+
 The response contains `created` **as an array** and `errors` per rejected file. Check both, even on HTTP success. Save each accepted `job_key` and poll `GET /api/jobs/{job_key}/` every few seconds. On `completed`, read `result_text` and `segments`. Treat `failed` and `canceled` as terminal failures; a `paused` job needs action or later resumption. Examples stop polling at the configured deadline. A polling timeout does not cancel a server job; retain its key to resume.
 
 Download exports using `GET /api/jobs/{job_key}/export/?format=txt`; supported formats are listed in the installation's schema. Delete a test job with `DELETE /api/jobs/{job_key}/delete/` when finished.
@@ -90,7 +124,7 @@ Replace the displayed provisional text on each `partial`; append only `final` te
 
 ```bash
 python examples/python/nevisa.py tts "سلام، به نویسا خوش آمدید." --model pocket-nova --speaker 1 --output nava.mp3
-python examples/python/nevisa.py tts "سلام، روز خوبی داشته باشید." --model ariana-ava --speaker 3 --output ava.mp3
+python examples/python/nevisa.py tts "سلام، روز خوبی داشته باشید." --model ariana-neda --speaker 3 --output neda.mp3
 node examples/javascript/nevisa.mjs tts "سلام، خوش آمدید." pocket-nova 1 speech.mp3
 ```
 
@@ -108,7 +142,17 @@ node examples/javascript/nevisa.mjs ocr document.pdf 1,4
 
 POST multipart form data to `/api/ocr/jobs/upload/` with `document`, `engine=bina` and `language=fa`. For PDFs, `pages` is 1-based, e.g. `1-3` or `1,4`; blank means all pages. The response uses `created` **as an array** and `errors`. Poll `GET /api/ocr/jobs/{job_key}/`; completed results include `result_text` and `pages`. Download text using `GET /api/ocr/jobs/{job_key}/export/?format=txt`. Display the model name as **Bina**.
 
-## 7. Language model
+## 7. Translation
+
+POST JSON with `text` to `/api/translate/jobs/`, or multipart form data with `file` (txt, md, docx, pdf, srt, vtt). `target` is the language to translate into; `source` is optional and detected when left out. `tone` may be `formal` or `casual`.
+
+```json
+{"text": "Good morning", "target": "fa"}
+```
+
+The answer is the job itself, with its `job_key`. Poll `GET /api/translate/jobs/{job_key}/`; the text is in `result_text`. `GET /api/translate/jobs/{job_key}/file/` gives the translated file: subtitles and Word files come back in their own format, `?as=txt` or `?as=docx` choose another. Languages and limits are at `GET /api/translate/options/`. Delete with `DELETE /api/translate/jobs/{job_key}/`.
+
+## 8. Language model
 
 ```bash
 python examples/python/nevisa.py chat "در یک جمله بگو یادگیری ماشین چیست."
@@ -123,9 +167,9 @@ POST JSON to `/api/llm/v1/chat/completions`. Send `messages` with roles `system`
 
 Read `choices[0].message.content` from a non-streaming response. With `stream=true`, read SSE `data:` events, append `choices[].delta.content`, handle an `error` event, and stop at `[DONE]`. The runnable CLIs use non-streaming requests.
 
-## 8. Credit, errors and integration behavior
+## 9. Credit, errors and integration behavior
 
-All requests use the same account. ASR/live usage is based on audio duration and the model rate; TTS uses generated audio duration; OCR uses page count; LLM uses tokens. See current rates and balances in the developer reference rather than hard-coding prices. Subscription, daily allowance and enterprise policy can affect eligibility.
+All requests use the same account. ASR/live usage is based on audio duration and the model rate; TTS uses generated audio duration; OCR uses page count; translation uses the length of the source text; LLM uses tokens. See current rates and balances in the developer reference rather than hard-coding prices. Subscription, daily allowance and enterprise policy can affect eligibility.
 
 | HTTP / event | What to do |
 |---|---|
@@ -168,7 +212,7 @@ Under `/api/llm/v1/`, `error` has the OpenAI shape and `error.code` is `rate_lim
 
 POST submissions are not documented as idempotent. Do not retry uploads or synthesis automatically after an ambiguous network timeout; check your job list first to avoid duplicate processing and charges. Poll with a deadline and backoff; do not hammer the queue. Never put API keys in public frontend bundles, URLs in logs, screenshots or issue reports.
 
-## 9. Live API reference and support
+## 10. Live API reference and support
 
 Open the installation's schemas for deployment-specific limits
 

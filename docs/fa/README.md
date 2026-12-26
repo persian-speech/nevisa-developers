@@ -2,6 +2,38 @@
 
 [English](../en/README.md) · [صفحهٔ اصلی](../../README.md)
 
+## کتابخانه‌ها
+
+ساده‌ترین راه، کتابخانهٔ رسمی `nevisa` برای پایتون و Node.js است. ارسال فایل، انتظار برای نتیجه، گفتار زنده، سقف درخواست و خطاها را خودش انجام می‌دهد.
+
+```bash
+pip install nevisa
+# Node.js: به‌زودی در npm
+```
+
+```python
+from nevisa import Nevisa
+
+nv = Nevisa()  # کلید را از NEVISA_API_KEY می‌خواند
+print(nv.transcribe("jalase.mp3").text)                       # گفتار به متن
+nv.transcribe("jalase.mp3", speakers=True).save("jalase.srt") # زیرنویس با تفکیک گوینده
+nv.speak("سلام، خوش آمدید.", voice=1).save("salam.mp3")       # متن به گفتار
+print(nv.ocr("name.pdf", pages="1-3").text)                   # عکس و PDF به متن
+print(nv.translate("Good morning", to="fa").text)             # ترجمه
+```
+
+```js
+import { Nevisa } from 'nevisa';
+
+const nv = new Nevisa();
+console.log((await nv.transcribe('jalase.mp3')).text);
+await (await nv.speak('سلام، خوش آمدید.', { voice: 1 })).save('salam.mp3');
+```
+
+راهنمای کامل: [پایتون](../../packages/python/README.md) · [جاوااسکریپت](../../packages/javascript/README.md)
+
+بقیهٔ این راهنما خود API را شرح می‌دهد، برای زبان‌های دیگر یا وقتی که درخواست‌ها را خودتان می‌سازید.
+
 ## ۱. حساب، کلید و تنظیمات
 
 در [پلتفرم نویسا](https://persianspeech.com) وارد شوید و از [مدیریت کلیدهای API](https://persianspeech.com/dashboard/account/api-keys) یک کلید شخصی بسازید. کلید را همان زمان نمایش کپی کنید. در [بخش توسعه‌دهندگان](https://persianspeech.com/dashboard/developers) می‌توانید درخواست آزمایشی بفرستید و نرخ‌ها و مرجع سرویس‌ها را ببینید.
@@ -62,6 +94,12 @@ bash examples/curl/asr.sh recording.mp3 nevisa-file
 
 فایل را با فرم multipart به `POST /api/jobs/upload/` بفرستید. فیلدها `audio`، `language=fa` و `engine` هستند. برای چند فایل، فیلد `audio` را تکرار کنید. گزینه‌های `word_timestamps=true`، `diarization=true` و `convert_numbers=true` در صورت فعال بودن قابل استفاده‌اند. زبان‌های پشتیبانی‌شده به موتور بستگی دارند؛ نمونه‌ها فارسی هستند.
 
+برای نام‌ها و اصطلاح‌هایی که باید همیشه یک‌جور نوشته شوند، فیلد `words` را به شکل رشتهٔ JSON بفرستید (حداکثر ۲۰۰ واژه):
+
+```json
+[{"heard": "گویش پردازش", "write": "گویش‌پرداز"}]
+```
+
 پاسخ شامل `created` به شکل **آرایه** و `errors` برای فایل‌های ردشده است؛ حتی در پاسخ HTTP موفق هر دو را بررسی کنید. مقدار `job_key` هر کار پذیرفته‌شده را نگه دارید و وضعیت را هر چند ثانیه از `GET /api/jobs/{job_key}/` بگیرید. پس از `completed` متن در `result_text` و قطعات در `segments` قرار دارند. وضعیت‌های `failed` و `canceled` پایان ناموفق هستند؛ کار `paused` نیاز به اقدام یا ادامه در زمان دیگر دارد. نمونه‌ها پس از مهلت تعیین‌شده انتظار را متوقف می‌کنند. پایان مهلت انتظار، کار سرور را لغو نمی‌کند؛ با کلید همان کار می‌توانید وضعیت را دوباره بگیرید.
 
 برای خروجی متن از `GET /api/jobs/{job_key}/export/?format=txt` استفاده کنید. قالب‌های دیگر در مرجع همان نصب آمده‌اند. کار آزمایشی را پس از استفاده با `DELETE /api/jobs/{job_key}/delete/` حذف کنید.
@@ -90,7 +128,7 @@ python examples/python/nevisa.py live voice.wav --fusion
 
 ```bash
 python examples/python/nevisa.py tts "سلام، به نویسا خوش آمدید." --model pocket-nova --speaker 1 --output nava.mp3
-python examples/python/nevisa.py tts "سلام، روز خوبی داشته باشید." --model ariana-ava --speaker 3 --output ava.mp3
+python examples/python/nevisa.py tts "سلام، روز خوبی داشته باشید." --model ariana-neda --speaker 3 --output neda.mp3
 node examples/javascript/nevisa.mjs tts "سلام، خوش آمدید." pocket-nova 1 speech.mp3
 ```
 
@@ -108,7 +146,17 @@ node examples/javascript/nevisa.mjs ocr document.pdf 1,4
 
 فایل را با فیلد `document` و گزینه‌های `engine=bina` و `language=fa` به `POST /api/ocr/jobs/upload/` بفرستید. برای PDF، فیلد `pages` شماره‌گذاری از ۱ دارد؛ مثلاً `1-3` یا `1,4`. مقدار خالی یعنی همهٔ صفحات. پاسخ شامل آرایهٔ `created` و `errors` است. وضعیت را از `GET /api/ocr/jobs/{job_key}/` بگیرید؛ متن کامل در `result_text` و نتیجهٔ صفحات در `pages` قرار دارد. دریافت متن از `GET /api/ocr/jobs/{job_key}/export/?format=txt` انجام می‌شود. نام نمایشی مدل را فقط **Bina** بنویسید.
 
-## ۷. مدل زبانی
+## ۷. ترجمه
+
+به `POST /api/translate/jobs/` بدنهٔ JSON با `text` بفرستید، یا فرم multipart با فیلد `file` (قالب‌های txt، md، docx، pdf، srt و vtt). فیلد `target` زبان مقصد است؛ `source` اختیاری است و اگر نباشد زبان مبدأ تشخیص داده می‌شود. `tone` می‌تواند `formal` یا `casual` باشد.
+
+```json
+{"text": "Good morning", "target": "fa"}
+```
+
+پاسخ خود کار است و `job_key` دارد. وضعیت را از `GET /api/translate/jobs/{job_key}/` بگیرید؛ متن در `result_text` است. فایل ترجمه را از `GET /api/translate/jobs/{job_key}/file/` بگیرید: زیرنویس و Word با همان قالب برمی‌گردند و با `?as=txt` یا `?as=docx` قالب دیگر می‌گیرید. زبان‌ها و سقف‌ها در `GET /api/translate/options/` آمده‌اند. حذف با `DELETE /api/translate/jobs/{job_key}/` است.
+
+## ۸. مدل زبانی
 
 ```bash
 python examples/python/nevisa.py chat "در یک جمله بگو یادگیری ماشین چیست."
@@ -123,9 +171,9 @@ node examples/javascript/nevisa.mjs chat "در یک جمله بگو یادگیر
 
 در پاسخ معمولی متن را از `choices[0].message.content` بخوانید. با `stream=true` رویدادهای SSE با پیشوند `data:` دریافت می‌شوند؛ `choices[].delta.content` را به متن اضافه کنید، پیام `error` را مدیریت کنید و با `[DONE]` دریافت را تمام کنید. نمونه‌های اجرایی از پاسخ معمولی استفاده می‌کنند.
 
-## ۸. اعتبار و مدیریت خطا
+## ۹. اعتبار و مدیریت خطا
 
-همهٔ سرویس‌ها با حساب یکسان استفاده می‌شوند. مصرف ASR و لایو به زمان صوت و نرخ مدل، TTS به مدت صوت تولیدشده، OCR به تعداد صفحه و مدل زبانی به توکن وابسته است. نرخ و موجودی فعلی را از مرجع توسعه‌دهندگان بگیرید و قیمت را در کد ثابت نکنید. اشتراک، سهمیهٔ روزانه و سیاست نسخهٔ سازمانی بر امکان استفاده اثر دارند.
+همهٔ سرویس‌ها با حساب یکسان استفاده می‌شوند. مصرف ASR و لایو به زمان صوت و نرخ مدل، TTS به مدت صوت تولیدشده، OCR به تعداد صفحه، ترجمه به طول متن مبدأ و مدل زبانی به توکن وابسته است. نرخ و موجودی فعلی را از مرجع توسعه‌دهندگان بگیرید و قیمت را در کد ثابت نکنید. اشتراک، سهمیهٔ روزانه و سیاست نسخهٔ سازمانی بر امکان استفاده اثر دارند.
 
 | HTTP یا رویداد | اقدام |
 |---|---|
@@ -168,7 +216,7 @@ node examples/javascript/nevisa.mjs chat "در یک جمله بگو یادگیر
 
 برای درخواست POST تضمین idempotency مستند نشده است. پس از timeout مبهم، آپلود یا تولید صوت را خودکار تکرار نکنید؛ ابتدا فهرست کارها را بررسی کنید تا پردازش و هزینهٔ تکراری ایجاد نشود. دریافت وضعیت مهلت و فاصلهٔ مناسب داشته باشد. کلید را در بستهٔ عمومی مرورگر، آدرس ثبت‌شده در لاگ، تصویر صفحه یا issue منتشر نکنید.
 
-## ۹. مرجع و پشتیبانی
+## ۱۰. مرجع و پشتیبانی
 
 محدودیت‌های همان استقرار را در مرجع زنده ببینید.
 
